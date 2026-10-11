@@ -1,0 +1,67 @@
+{
+  "name": "techpulse-error-alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "453a2f11-c2e0-418e-8084-2a00b37faf5f",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_CHAT_ID",
+        "text": "=⚠️ techpulse 流程出错\n流程：{{ $json.workflow.name }}\n出错的节点：{{ $json.execution.lastNodeExecuted }}\n原因：{{ $json.execution.error?.message || $json.execution.message }}\n详情：{{ $json.execution.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "82f27e85-6762-4adf-894c-c32d6ad74035",
+      "name": "Send a text message",
+      "webhookId": "bcf15de8-8ee1-4b2e-a4b5-0b62bddc5a09",
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c31e4668-41cc-45ca-91b3-eebefd0aabff",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "REMOVED"
+  },
+  "nodeGroups": [],
+  "id": "",
+  "tags": []
+}

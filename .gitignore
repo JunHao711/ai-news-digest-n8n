@@ -1,0 +1,17 @@
+# secrets and local data
+.env
+n8n_data/
+*.tar.gz
+service-account*.json
+*-key.json
+credentials*.json
+*.pem
+# Only workflow exports may be committed as JSON; ignore any JSON file in the project root
+/*.json
+
+# misc
+*.log
+.DS_Store
+node_modules/
+__pycache__/
+*.pyc
