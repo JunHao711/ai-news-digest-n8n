@@ -1,0 +1,39 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-stable}
+    container_name: ai-techpulse-n8n
+    restart: unless-stopped
+    mem_limit: 2g
+    ports:
+      # Only reachable from the server itself. Open the editor from your PC with an SSH tunnel.
+      - "127.0.0.1:5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE:-Asia/Kuala_Lumpur}
+      - TZ=${GENERIC_TIMEZONE:-Asia/Kuala_Lumpur}
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?N8N_ENCRYPTION_KEY is required - set it in .env}
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - NODE_OPTIONS=--dns-result-order=ipv4first
+      # Keep execution history small so the disk does not fill up
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=168
+      - EXECUTIONS_DATA_PRUNE_MAX_COUNT=200
+      # Stop a stuck run after 20 minutes
+      - EXECUTIONS_TIMEOUT=1200
+    volumes:
+      # "docker compose down -v" will ERASE this volume. Never use -v.
+      - n8n_data:/home/node/.n8n
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  n8n_data:
