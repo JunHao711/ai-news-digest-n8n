@@ -662,7 +662,6 @@
         "rule": {
           "interval": [
             {
-              "daysInterval": 3,
               "triggerAtHour": 12
             }
           ]
