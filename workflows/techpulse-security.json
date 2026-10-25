@@ -1,0 +1,266 @@
+{
+  "name": "techpulse-security",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "jsonExample",
+        "jsonExample": "{}"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        672
+      ],
+      "id": "81ed5685-c56e-4c4e-aeb8-21bdd6d0dbe4",
+      "name": "Execute Workflow Trigger"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        528,
+        480
+      ],
+      "id": "b6ea3635-f8f2-4de9-915c-4de28e61b907",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.feedburner.com/TheHackersNews",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        272
+      ],
+      "id": "3186a491-d333-4a4d-a9dd-69a33b2a6784",
+      "name": "The Hacker News RSS",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The Hacker News：全站都是安全新闻，不需要过滤类别\nconst SOURCE = 'The Hacker News';\nconst MAX_AGE_DAYS = 2;\nconst cutoff = Date.now() - MAX_AGE_DAYS * 24 * 3600 * 1000;\n\nconst out = [];\nfor (const item of $input.all()) {\n  const s = item.json;\n  const title = (s.title || '').trim();\n  const url = s.link || s.url;\n  if (!title || !url) continue;\n\n  const d = new Date(s.isoDate || s.pubDate || '');\n  if (!isNaN(d.getTime()) && d.getTime() < cutoff) continue;\n\n  const raw = s.contentSnippet || s.content || s.description || s.summary || '';\n  const snippet = String(raw).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 300);\n\n  out.push({ json: {\n    source: SOURCE, title, url,\n    published_at: isNaN(d.getTime()) ? '' : d.toISOString(),\n    snippet,\n    cve_id: (title.match(/CVE-\\d{4}-\\d+/) || [''])[0],\n    feed_severity: '',\n  }});\n}\nreturn out.length ? out : [{ json: { _empty: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        272
+      ],
+      "id": "69a7f5cc-0972-46b7-ab51-c5823fd18192",
+      "name": "Normalize THN"
+    },
+    {
+      "parameters": {
+        "url": "https://www.securityweek.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        480
+      ],
+      "id": "5d4dee2a-907c-4f3f-b997-c4606ca4e2a6",
+      "name": "SecurityWeek RSS",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// SecurityWeek：全站安全新闻，有 categories（Vulnerabilities、Malware 等）\nconst SOURCE = 'SecurityWeek';\nconst MAX_AGE_DAYS = 2;\nconst cutoff = Date.now() - MAX_AGE_DAYS * 24 * 3600 * 1000;\n\nconst out = [];\nfor (const item of $input.all()) {\n  const s = item.json;\n  const title = (s.title || '').trim();\n  const url = s.link || s.url;\n  if (!title || !url) continue;\n\n  const d = new Date(s.isoDate || s.pubDate || '');\n  if (!isNaN(d.getTime()) && d.getTime() < cutoff) continue;\n\n  const raw = s.contentSnippet || s.content || s.description || s.summary || '';\n  const snippet = String(raw).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 300);\n\n  out.push({ json: {\n    source: SOURCE, title, url,\n    published_at: isNaN(d.getTime()) ? '' : d.toISOString(),\n    snippet,\n    cve_id: (title.match(/CVE-\\d{4}-\\d+/) || [''])[0],\n    feed_severity: '',\n  }});\n}\nreturn out.length ? out : [{ json: { _empty: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        480
+      ],
+      "id": "b670b775-a1e3-4a5e-9843-86f661f4c540",
+      "name": "Normalize SW"
+    },
+    {
+      "parameters": {
+        "url": "https://cvefeed.io/rssfeed/latest.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        768,
+        672
+      ],
+      "id": "80274dd2-b26e-4678-b2c7-7073d12e5efc",
+      "name": "CVE Feed RSS",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// cvefeed.io：每条都是一个 CVE，severity 写在 description 里（如 \"7.5, HIGH\"）\nconst SOURCE = 'CVE';\nconst MAX_ITEMS = 50;\nconst MAX_AGE_DAYS = 2;\nconst cutoff = Date.now() - MAX_AGE_DAYS * 24 * 3600 * 1000;\n\nconst out = [];\nfor (const item of $input.all()) {\n  if (out.length >= MAX_ITEMS) break;\n  const s = item.json;\n  const title = (s.title || '').trim();\n  const url = s.link || s.url;\n  if (!title || !url) continue;\n\n  const d = new Date(s.isoDate || s.pubDate || '');\n  if (!isNaN(d.getTime()) && d.getTime() < cutoff) continue;\n\n  // 从标题提取 CVE 编号\n  const cveMatch = title.match(/CVE-\\d{4}-\\d+/);\n  const cve_id = cveMatch ? cveMatch[0] : '';\n\n  // 从 description 提取严重级别（格式：\"X.X, CRITICAL/HIGH/MEDIUM/LOW\"）\n  const desc = s.contentSnippet || s.content || s.description || '';\n  const text = String(desc).replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim();\n  const sevMatch = text.match(/(\\d+\\.?\\d*)\\s*,\\s*(CRITICAL|HIGH|MEDIUM|LOW)/i);\n  const feed_severity = sevMatch\n    ? sevMatch[2].charAt(0).toUpperCase() + sevMatch[2].slice(1).toLowerCase()\n    : '';\n\n  // 显示用：去掉标题里的 CVE 前缀，留下受影响组件的描述\n  const shortTitle = cve_id\n    ? title.replace(cve_id + ' - ', '').trim()\n    : title;\n\n  out.push({ json: {\n    source: SOURCE,\n    title: shortTitle,\n    url,\n    published_at: isNaN(d.getTime()) ? '' : d.toISOString(),\n    snippet: text.slice(0, 300),\n    cve_id,\n    feed_severity,\n  }});\n}\nreturn out.length ? out : [{ json: { _empty: true } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        672
+      ],
+      "id": "11c261e7-a65b-425e-ab6c-0611909c32d9",
+      "name": "Normalize CVE"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1248,
+        480
+      ],
+      "id": "826ecc28-03da-4625-a556-a281ae965bf8",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== 关键词分级（新闻文章用；CVE 条目用 feed 自带的 severity） =====\n// 命中 CRITICAL 关键词 → Critical\nconst CRITICAL_KW = /zero.?day|0.?day|actively.?exploit|critical\\s+(vuln|flaw|bug|patch|update|security)|emergency\\s+patch|pre.?auth\\s+rce/i;\n// 命中 HIGH 关键词 → High\nconst HIGH_KW = /remote\\s+code\\s+execution|\\bRCE\\b|data\\s+breach|ransomware|supply.?chain|privilege\\s+escalation|auth(entication)?\\s+bypass|malware|botnet|worm|exploit\\s+(code|released|available)/i;\n// 都没命中 → Medium（新闻文章默认 Medium，不会是 Low）\n// ===================================================================\n\nfunction classifySeverity(item) {\n  // CVE 条目已有 feed_severity（从 cvefeed.io 解析的）\n  if (item.feed_severity) return item.feed_severity;\n  // 新闻文章靠关键词判断\n  const text = `${item.title} ${item.snippet}`;\n  if (CRITICAL_KW.test(text)) return 'Critical';\n  if (HIGH_KW.test(text)) return 'High';\n  return 'Medium';\n}\n\n// URL 去重用的标准化\nfunction canonical(u) {\n  let s = String(u).trim().replace(/#.*$/, '');\n  const i = s.indexOf('?');\n  let base = i === -1 ? s : s.slice(0, i);\n  const query = i === -1 ? '' : s.slice(i + 1);\n  base = base.replace(/\\/+$/, '');\n  const keep = query.split('&').filter(p => p && !p.toLowerCase().startsWith('utm_'));\n  return keep.length ? base + '?' + keep.join('&') : base;\n}\n\nfunction shortHash(s) {\n  let h = 5381;\n  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;\n  return h.toString(36);\n}\n\nconst all = $input.all().map(i => i.json).filter(j => !j._empty);\nconst seen = new Set();\nconst out = [];\n\nfor (const item of all) {\n  if (!item.url) continue;\n  const canon = canonical(item.url);\n  if (seen.has(canon)) continue;\n  seen.add(canon);\n\n  const severity = classifySeverity(item);\n  out.push({ json: {\n    uid: `sec-${shortHash(canon)}`,\n    source: item.source,\n    title: item.title,\n    url: canon,\n    published_at: item.published_at || '',\n    snippet: item.snippet || '',\n    severity,\n    cve_id: item.cve_id || '',\n    category: 'Security',\n    // 分数映射，让主 workflow 的日志格式兼容\n    score: severity === 'Critical' ? 10 : severity === 'High' ? 8 : severity === 'Medium' ? 5 : 3,\n    reason: item.snippet ? item.snippet.slice(0, 80) : item.title,\n  }});\n}\n\n// 排序：Critical → High → Medium → Low\nconst ORDER = { Critical: 0, High: 1, Medium: 2, Low: 3 };\nout.sort((a, b) => (ORDER[a.json.severity] ?? 9) - (ORDER[b.json.severity] ?? 9));\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1488,
+        480
+      ],
+      "id": "6f588065-4b52-486a-bf35-44c7b7ae98b9",
+      "name": "Classify & Dedupe"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "The Hacker News RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SecurityWeek RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "CVE Feed RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow Trigger": {
+      "main": [
+        [
+          {
+            "node": "The Hacker News RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "SecurityWeek RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "CVE Feed RSS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The Hacker News RSS": {
+      "main": [
+        [
+          {
+            "node": "Normalize THN",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SecurityWeek RSS": {
+      "main": [
+        [
+          {
+            "node": "Normalize SW",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CVE Feed RSS": {
+      "main": [
+        [
+          {
+            "node": "Normalize CVE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize THN": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize SW": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Normalize CVE": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Classify & Dedupe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "active": false
+}

@@ -2,7 +2,7 @@
 
 An AI/IT news briefing agent built with n8n.
 
-Every 3 days it collects news from several sources, lets an AI Agent decide what is really important, and sends one short digest to Telegram.
+Everydays it collects news from several sources, lets an AI Agent decide what is really important, and sends one short digest to Telegram.
 
 ## Why
 AI/IT changes fast. Checking many sites by hand is slow and I miss important news. This bot filters the noise and keeps only the signal.
