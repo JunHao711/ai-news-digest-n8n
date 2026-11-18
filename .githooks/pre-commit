@@ -1,0 +1,5 @@
+#!/bin/sh
+# Blocks the commit if any workflows/*.json still holds a secret or real id.
+# Enable once per clone: git config core.hooksPath .githooks
+PY=$(command -v python || command -v py) || { echo "pre-commit: python not found"; exit 1; }
+exec "$PY" scripts/sanitize_workflows.py --check workflows

@@ -46,6 +46,33 @@ docker compose -f docker-compose.server.yml up -d
 6. In each workflow's settings, set the Error workflow.
 7. Publish (activate) the workflows.
 
+## Sync script
+
+`scripts/sync_workflows.ps1` pulls the current workflows from the server into this repo, sanitized.
+
+What it does:
+
+1. Checks the setup (repo root, python, ssh/scp, the `techpulse` SSH alias, `_incoming/` is git-ignored).
+2. Over one SSH call, runs `n8n export:workflow --backup` inside the container and copies the result to a new folder under `~/backups` on the server. It only reads; it never changes or deletes workflows or credentials on the server. It keeps only the newest 10 `workflows-*` backup folders (server and PC) and removes older ones.
+3. Downloads that folder to `%USERPROFILE%\Documents\techpulse-backups\` (real ids, stays outside git).
+4. Sanitizes into `_incoming\clean`, then copies every workflow into `workflows/`. Workflows named `tmp-...` are skipped.
+
+Commit check: run once per clone `git config core.hooksPath .githooks`. After that, every `git commit` runs `python scripts/sanitize_workflows.py --check workflows` and blocks the commit if a secret or real id is found.
+
+Run it from the repo root (it asks for your SSH passphrase):
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\sync_workflows.ps1
+```
+
+The script never runs `git add`, `commit` or `push`. Review in VS Code → Source Control, then stage, commit and push yourself.
+
+What to look for in the diff:
+
+- Only the changes you expect (nodes, prompts, connections). No unrelated noise.
+- `YOUR_CHAT_ID` and `YOUR_SHEET_ID` are still placeholders. No real chat ids, sheet ids, tokens, keys or emails.
+- `"active": false` is still set, and credentials appear by name only.
+
 ## Security notes
 
 - Open no ports except SSH.

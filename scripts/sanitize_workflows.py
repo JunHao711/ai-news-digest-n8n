@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Sanitize n8n workflow exports. Usage: python scripts/sanitize_workflows.py _incoming workflows"""
+"""Sanitize n8n workflow exports. Usage: python scripts/sanitize_workflows.py _incoming _incoming/clean
+Check only: python scripts/sanitize_workflows.py --check workflows"""
 import json
 import re
 import sys
@@ -13,6 +14,7 @@ BAD_PATTERNS = {
     "github_pat_": re.compile(r"github_pat_"),
     "private-key": re.compile(r"BEGIN PRIVATE KEY|private_key"),
     "telegram-token": re.compile(r"\d+:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])"),
+    "hardcoded-auth": re.compile(r"(?i)bearer\s+[A-Za-z0-9._-]{20,}|api[_-]?key[\"']?\s*[:=]\s*[\"']?[A-Za-z0-9._-]{16,}"),
 }
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
 
@@ -41,8 +43,6 @@ def set_doc_id(p):
     """documentId: string or {value,...}; returns placeholders set."""
     d = p.get("documentId")
     if isinstance(d, str):
-        if d.startswith("="):  # expression, still an id source -> replace too
-            pass
         p["documentId"] = "YOUR_SHEET_ID"
         return 1
     if isinstance(d, dict):
@@ -72,6 +72,7 @@ def clean_node(node):
         p, extra = sheet_clean(p)
         sheet += extra
         node["parameters"] = p
+    node.pop("webhookId", None)  # part of the live webhook URL
     for k, c in (node.get("credentials") or {}).items():
         node["credentials"][k] = {"name": c["name"]} if isinstance(c, dict) and "name" in c else {}
     return chat, sheet, literal
@@ -112,6 +113,11 @@ def check(file, literal_chat):
         return [f"{file.name}: invalid JSON ({type(e).__name__})"]
     if "pinData" in wf:
         fails.append(f"{file.name}: pinData present")
+    if wf.get("active"):
+        fails.append(f"{file.name}: active is true")
+    for node in wf.get("nodes", []):
+        if "webhookId" in node:
+            fails.append(f"{file.name}: node '{node.get('name')}' has webhookId")
     for node in wf.get("nodes", []):
         nn = node.get("name")
         for field, s in walk(node):
@@ -169,7 +175,16 @@ def main(src, dst):
     return 1 if failed else 0
 
 
+def check_dir(d):
+    """Check already-sanitized files (used by the pre-commit hook)."""
+    fails = [m for f in sorted(Path(d).glob("*.json")) for m in check(f, set())]
+    print("\n".join(fails) or "workflows OK")
+    return 1 if fails else 0
+
+
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--check":
+        sys.exit(check_dir(sys.argv[2]))
     if len(sys.argv) != 3:
         sys.exit(__doc__)
     sys.exit(main(sys.argv[1], sys.argv[2]))
