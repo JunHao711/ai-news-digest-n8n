@@ -6,10 +6,10 @@
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
-        -112,
-        0
+        1136,
+        448
       ],
-      "id": "68620f13-7456-4627-b140-74e7f4589869",
+      "id": "cd1e4f8c-aa02-484c-bbc3-b0a479077eac",
       "name": "When clicking ‘Execute workflow’"
     },
     {
@@ -32,10 +32,10 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        112,
-        96
+        1360,
+        544
       ],
-      "id": "cdbea0bc-b104-4426-b670-9af20cfb7743",
+      "id": "ae9b09f1-962a-40dc-8800-5f9b0f2b0868",
       "name": "Read Logs",
       "alwaysOutputData": true,
       "credentials": {
@@ -51,10 +51,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        336,
-        96
+        1584,
+        544
       ],
-      "id": "cb967598-a68a-488a-9546-1da782a22170",
+      "id": "e0ae7a0d-5ffd-4203-a78a-d5caf01cea08",
       "name": "Weekly pool"
     },
     {
@@ -64,10 +64,10 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        696,
-        328
+        1952,
+        784
       ],
-      "id": "4ef5497d-7399-40ef-a087-b9826153dffa",
+      "id": "5ad2d03e-e066-40ef-903d-2e0ba3a2ca6e",
       "name": "Structured Output Parser"
     },
     {
@@ -84,10 +84,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        568,
-        328
+        1824,
+        784
       ],
-      "id": "ffc63cef-996f-478d-842b-445ee82dba23",
+      "id": "78aef5ba-e1b3-4c33-80cf-8158d0448c07",
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
@@ -102,10 +102,10 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1048,
-        328
+        2304,
+        784
       ],
-      "id": "1a7fc7f1-8da2-4cbf-9f68-3894ebfb9a34",
+      "id": "8eb46c98-7ec7-48fa-a8cd-84de0291b543",
       "name": "Structured Output Parser1"
     },
     {
@@ -122,10 +122,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        920,
-        328
+        2176,
+        784
       ],
-      "id": "a6fdb1ec-5f54-4080-a41d-6ec9850fe8b6",
+      "id": "ccb22c91-3029-4d35-9e19-a03398fbf876",
       "name": "OpenAI Chat Model1",
       "credentials": {
         "openAiApi": {
@@ -135,15 +135,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// 目的：把周报整理成 Telegram 消息。标题和链接取自日志，不取自 AI；没有真实依据的点子会被丢掉\nconst MAX_IDEAS = 3;   // 选题最多留几个\nconst pool = $('Weekly pool').first().json;\nconst byUid = Object.fromEntries((pool.items || []).map(x => [x.uid, x]));\nconst W = $('Weekly AI').first().json.output || {};\nconst J = $input.first().json.output || {};\nconst verdict = Object.fromEntries((J.verdicts || []).map(v => [Number(v.id), v]));\n\nconst esc = s => String(s)\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst link = u => `<a href=\"${esc(byUid[u].url)}\">${esc(byUid[u].title)}</a>`;\nconst validUids = arr => (arr || []).filter(u => byUid[u]);   // 只认日志里真的有的编号\nconst cap = s => (s.length > 4000 ? s.slice(0, s.lastIndexOf('\\n', 4000)) : s);\n\nlet m = `🗓 <b>AI/IT 周报</b> · ${esc(pool.week_from)} 起\\n`;\nm += `共看了 ${pool.total_seen} 条，挑出 ${pool.picked_count} 条给 AI 复盘\\n`;\n\n// 趋势\nconst trends = (W.trends || [])\n  .map(t => ({ text: t.text, uids: validUids(t.uids) }))\n  .filter(t => t.text && t.uids.length > 0);\nm += `\\n📈 <b>本周趋势</b>\\n`;\nif (!trends.length) m += `（没有足够依据的趋势）\\n`;\nfor (const t of trends) {\n  m += `• ${esc(t.text)}\\n   依据：${t.uids.slice(0, 2).map(u => link(u)).join(' / ')}\\n`;\n}\n\n// 最值得读\nconst must = validUids(W.must_read).slice(0, 5);\nif (must.length) {\n  m += `\\n📌 <b>本周最值得读</b>\\n`;\n  for (const u of must) m += `• ${link(u)} (${esc(byUid[u].source)})\\n`;\n}\n\n// 选题：作者自评 + 评委复核。只留评委通过、且有真实依据的，分数取两者中较保守的\nconst ideas = (W.ideas || []).map(i => {\n  const v = verdict[Number(i.id)];\n  const uids = validUids(i.uids);\n  const score = v ? Math.min(Number(i.resonance) || 0, Number(v.resonance_check) || 0) : 0;\n  return { i, v, uids, score };\n});\nconst kept = ideas\n  .filter(x => x.v && x.v.keep && x.uids.length > 0)\n  .sort((a, b) => b.score - a.score)\n  .slice(0, MAX_IDEAS);\nconst rejected = ideas.filter(x => !kept.includes(x));\n\nm += `\\n💡 <b>选题建议</b>（过审 ${kept.length} / 提出 ${ideas.length}）\\n`;\nif (!kept.length) m += `这一周没有通过评委的点子。\\n`;\nfor (const x of kept) {\n  m += `\\n• <b>${esc(x.i.title)}</b>（共鸣 ${x.score}/10）\\n`;\n  m += `   ${esc(x.i.angle)}\\n   为什么是现在：${esc(x.i.why_now)}\\n`;\n  m += `   依据：${x.uids.slice(0, 2).map(u => link(u)).join(' / ')}\\n`;\n  if (x.v.fix) m += `   评委建议：${esc(x.v.fix)}\\n`;\n}\nif (rejected.length) {\n  m += `\\n🚫 <b>评委淘汰</b>\\n`;\n  for (const x of rejected.slice(0, 3)) {\n    m += `• ${esc(x.i.title)} — ${esc(x.v ? x.v.reason : '没有通过评委审核')}\\n`;\n  }\n}\nreturn [{ json: { message: cap(m) } }];"
+        "jsCode": "// 目的：把周报整理成 Telegram 消息。标题和链接取自日志，不取自 AI；没有真实依据的点子会被丢掉\n// 排版规则（跟daily digest已验证过的做法一致）：标题不整句变蓝字链接，只在结尾放🔗；\n// 条目之间空一行；选题建议/评委淘汰这些次要内容放进可收起区块，并拆到第二条消息，避免被4000字硬截断丢内容\nconst MAX_IDEAS = 3;   // 选题最多留几个\nconst pool = $('Weekly pool').first().json;\nconst byUid = Object.fromEntries((pool.items || []).map(x => [x.uid, x]));\nconst W = $('Weekly AI').first().json.output || {};\nconst J = $input.first().json.output || {};\nconst verdict = Object.fromEntries((J.verdicts || []).map(v => [Number(v.id), v]));\n\nconst esc = s => String(s)\n  .replace(/&/g, '&amp;').replace(/</g, '&lt;')\n  .replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst link = u => `<a href=\"${esc(byUid[u].url)}\">🔗</a>`;              // 只有这个🔗emoji可点\nconst cite = u => `${esc(byUid[u].title)}${link(u)}`;                  // 标题保留文字，链接只挂在🔗上\nconst validUids = arr => (arr || []).filter(u => byUid[u]);   // 只认日志里真的有的编号\nconst cap = s => (s.length > 4000 ? s.slice(0, s.lastIndexOf('\\n', 4000)) : s);   // 注意：要在加<blockquote>标签之前cap，不然可能把结尾标签砍掉\n\n// 一组条目之间空一行，不挤在一起\nfunction spaced(lines) {\n  const out = [];\n  lines.forEach((l, i) => { if (i > 0) out.push(''); out.push(l); });\n  return out.join('\\n');\n}\n\n// ===== 第一条消息：周报头 + 本周趋势 + 本周最值得读（最重要的内容，始终展开）=====\nlet m1 = `🗓 <b>AI/IT 周报</b> · ${esc(pool.week_from)} 起\\n`;\nm1 += `共看了 ${pool.total_seen} 条，挑出 ${pool.picked_count} 条给 AI 复盘\\n`;\n\n// 趋势\nconst trends = (W.trends || [])\n  .map(t => ({ text: t.text, uids: validUids(t.uids) }))\n  .filter(t => t.text && t.uids.length > 0);\nm1 += `\\n📈 <b>本周趋势</b>\\n`;\nif (!trends.length) {\n  m1 += `（没有足够依据的趋势）\\n`;\n} else {\n  m1 += spaced(trends.map(t =>\n    `• ${esc(t.text)}\\n   依据：${t.uids.slice(0, 2).map(cite).join(' / ')}`\n  )) + '\\n';\n}\n\n// 最值得读\nconst must = validUids(W.must_read).slice(0, 5);\nif (must.length) {\n  m1 += `\\n📌 <b>本周最值得读</b>\\n`;\n  m1 += spaced(must.map(u => `• <b>${esc(byUid[u].title)}</b>（${esc(byUid[u].source)}）${link(u)}`)) + '\\n';\n}\n\n// ===== 第二条消息：选题建议 + 评委淘汰（次要内容，放进可收起区块）=====\n// 作者自评 + 评委复核。只留评委通过、且有真实依据的，分数取两者中较保守的\nconst ideas = (W.ideas || []).map(i => {\n  const v = verdict[Number(i.id)];\n  const uids = validUids(i.uids);\n  const score = v ? Math.min(Number(i.resonance) || 0, Number(v.resonance_check) || 0) : 0;\n  return { i, v, uids, score };\n});\nconst kept = ideas\n  .filter(x => x.v && x.v.keep && x.uids.length > 0)\n  .sort((a, b) => b.score - a.score)\n  .slice(0, MAX_IDEAS);\nconst rejected = ideas.filter(x => !kept.includes(x));\n\nlet body = `💡 <b>选题建议</b>（过审 ${kept.length} / 提出 ${ideas.length}）\\n`;\nif (!kept.length) {\n  body += `这一周没有通过评委的点子。\\n`;\n} else {\n  body += spaced(kept.map(x => {\n    let s = `• <b>${esc(x.i.title)}</b>（共鸣 ${x.score}/10）\\n`;\n    s += `   ${esc(x.i.angle)}\\n   为什么是现在：${esc(x.i.why_now)}\\n`;\n    s += `   依据：${x.uids.slice(0, 2).map(cite).join(' / ')}`;\n    if (x.v.fix) s += `\\n   评委建议：${esc(x.v.fix)}`;\n    return s;\n  })) + '\\n';\n}\nif (rejected.length) {\n  body += `\\n🚫 <b>评委淘汰</b>\\n`;\n  body += spaced(rejected.slice(0, 3).map(x =>\n    `• ${esc(x.i.title)} — ${esc(x.v ? x.v.reason : '没有通过评委审核')}`\n  )) + '\\n';\n}\nconst m2 = `<blockquote expandable>${cap(body)}</blockquote>`;\n\nconst out = [{ json: { message: cap(m1) } }];\nout.push({ json: { message: m2 } });\nreturn out;"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1264,
-        96
+        2512,
+        544
       ],
-      "id": "8ce53f08-8ba2-4962-8ce2-bf6fea33c6b3",
+      "id": "b4e05675-523e-4410-9257-acd6be27256d",
       "name": "Build weekly"
     },
     {
@@ -158,12 +158,11 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1488,
-        96
+        2736,
+        544
       ],
-      "id": "8c7e76d5-abcb-47c3-ad8c-80f1849dacd4",
+      "id": "20fd2c49-c313-4176-83fb-7b0ed544b281",
       "name": "Send a text message",
-      "webhookId": "a2464a3d-3628-4c53-b76b-9756280c3023",
       "credentials": {
         "telegramApi": {
           "name": "Telegram account"
@@ -182,10 +181,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        912,
-        96
+        2160,
+        544
       ],
-      "id": "dd20ecd7-1a02-477f-9ab6-a918b77d8c4c",
+      "id": "0e8be0aa-068e-4f6e-8f16-0985e3c70882",
       "name": "Idea judge"
     },
     {
@@ -200,10 +199,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        560,
-        96
+        1808,
+        544
       ],
-      "id": "e43c44ab-5b73-4d94-947d-a9d471ce41a2",
+      "id": "3fb3f1a3-661a-4e7d-9095-1042a7919c3f",
       "name": "Weekly AI"
     },
     {
@@ -220,10 +219,10 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        -112,
-        192
+        1136,
+        640
       ],
-      "id": "4a50e973-4d8e-4ce1-9233-d5f8e3635838",
+      "id": "53240b91-ce55-4b2c-ab33-55174254ded7",
       "name": "Schedule Trigger"
     }
   ],

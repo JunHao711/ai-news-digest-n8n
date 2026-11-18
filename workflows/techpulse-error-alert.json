@@ -28,7 +28,6 @@
       ],
       "id": "2d7e5e04-29e5-4ca1-b12a-72f47ac07553",
       "name": "Send a text message",
-      "webhookId": "bcf15de8-8ee1-4b2e-a4b5-0b62bddc5a09",
       "credentials": {
         "telegramApi": {
           "name": "Telegram account"

@@ -102,7 +102,6 @@
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
-          "id": "",
           "name": "OpenAI account"
         }
       }
@@ -123,16 +122,13 @@
       ],
       "id": "79cc84cd-2c7f-4e88-a30c-f9a0ad757ef9",
       "name": "Send a text message",
-      "webhookId": "5547e660-25b8-40ef-902a-9b6a877cdc89",
       "credentials": {
         "telegramApi": {
-          "id": "",
           "name": "Telegram account"
         }
       }
     }
   ],
-  "pinData": {},
   "connections": {
     "When clicking ‘Execute workflow’": {
       "main": [
@@ -212,17 +208,9 @@
       ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "42cf4681-5a7a-49fe-9396-c4b96aa9ae38",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "REMOVED"
-  },
-  "nodeGroups": [],
-  "id": "",
-  "tags": []
+  "active": false
 }
