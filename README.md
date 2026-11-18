@@ -14,10 +14,6 @@ AI/IT changes fast. Checking many sites by hand is slow and I miss important new
 
 Sources: Hacker News, OpenAI, Hugging Face blog, AWS ML Blog, Google DeepMind, Mistral, GitHub, HF Daily Papers. Not included: Reddit, arXiv.
 
-Workflows: techpulse-intermediate (digest), techpulse-weekly (weekly report), techpulse-error-alert (error notice). Chat ID and Sheet ID in the JSON files are placeholders.
-
-See docs/requirement-1-AI-IT情报速报.md for details.
-
 ## Tech
 n8n (self-hosted with Docker), OpenAI API, Telegram Bot API, Hacker News API.
 
@@ -55,5 +51,4 @@ docker compose up -d
 - docker-compose.yml : n8n service
 - .env.example : required variables (names only)
 - workflows/ : exported n8n workflows
-- docs/ : requirements and notes
 - services/ : optional Python scoring service (Advanced stage)
