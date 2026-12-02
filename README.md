@@ -1,54 +1,110 @@
-# ai-techpulse-bot
+# AI News Digest (n8n)
 
-An AI/IT news briefing agent built with n8n.
+[![Checks](https://github.com/JunHao711/ai-news-digest-n8n/actions/workflows/checks.yml/badge.svg)](https://github.com/JunHao711/ai-news-digest-n8n/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+![n8n](https://img.shields.io/badge/built%20with-n8n-ea4b71)
 
-Everydays it collects news from several sources, lets an AI Agent decide what is really important, and sends one short digest to Telegram.
+A self-hosted [n8n](https://n8n.io) automation that collects AI and IT news every day, lets an AI agent decide what really matters, and sends one short digest to Telegram.
 
 ## Why
-AI/IT changes fast. Checking many sites by hand is slow and I miss important news. This bot filters the noise and keeps only the signal.
 
-## Stages
-- [x] Basic: Schedule Trigger -> Hacker News top 20 -> AI summary -> Telegram
-- [x] Intermediate: more sources (Reddit, arXiv, RSS), dedupe, importance score (1-10), history log, grouped digest
-- [~] Advanced: weekly report with content ideas and an Agent-as-Judge are done. Accuracy self-check and the optional Python scoring service are pending (they need hosting and feedback data).
+AI and IT news changes fast. Checking many sites by hand is slow, and I miss important items. This project filters the noise and keeps the signal.
 
-Sources: Hacker News, OpenAI, Hugging Face blog, AWS ML Blog, Google DeepMind, Mistral, GitHub, HF Daily Papers. Not included: Reddit, arXiv.
+## Features
+
+- **Many sources in one place.** Hacker News, OpenAI, Hugging Face (blog and daily papers), AWS ML Blog, Google DeepMind, Mistral and GitHub search.
+- **AI scores every item from 1 to 10.** The agent returns structured output, so the next steps can sort and filter by score.
+- **Deeper explanation for the top items.** The best items are fetched and explained by a second agent.
+- **One grouped digest on Telegram**, sent every day.
+- **History log in Google Sheets**, used to avoid repeating items.
+- **Weekly report with content ideas**, checked by a "judge" agent.
+- **Security news workflow** (The Hacker News, SecurityWeek, CVE feed) and an **error alert** workflow.
+
+## Workflows
+
+| File | What it does |
+|---|---|
+| `techpulse-basic.json` | The first version: Hacker News top stories, AI summary, Telegram |
+| `techpulse-intermediate.json` | The daily digest: many sources, scoring, history log, grouped message |
+| `techpulse-advanced_v1.json` | A work-in-progress version of the daily digest |
+| `techpulse-weekly.json` | Weekly report built from the history log, with content ideas and a judge agent |
+| `techpulse-security.json` | Collects and explains security news (called by the daily digest) |
+| `techpulse-error-alert.json` | Sends a Telegram message when another workflow fails |
+
+## How it works
+
+```mermaid
+flowchart LR
+    S["Sources<br/>Hacker News, RSS feeds,<br/>GitHub, HF papers"] --> N["Normalize and merge"]
+    N --> A["AI agent<br/>score 1-10"]
+    A --> E["AI agent<br/>explain top items"]
+    E --> T["Telegram digest"]
+    E --> L[("Google Sheet<br/>history log")]
+    L --> W["Weekly report<br/>and idea judge"]
+    W --> T
+```
 
 ## Tech
-n8n (self-hosted with Docker), OpenAI API, Telegram Bot API, Hacker News API.
+
+n8n (self-hosted with Docker), OpenAI API, Telegram Bot API, Google Sheets API, GitHub API, Python (a small script that cleans workflow exports).
 
 ## Run locally
-Requires Docker Desktop.
 
-1. Copy the example env file and fill it in:
+You need Docker Desktop.
 
-```
-copy .env.example .env
-```
+1. Copy the example settings file and open it:
 
-2. Generate an encryption key and put it in .env as N8N_ENCRYPTION_KEY:
+   ```
+   cp .env.example .env        # Windows: copy .env.example .env
+   ```
 
-```
-docker run --rm node:20-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-```
+2. Generate an encryption key and put it in `.env` as `N8N_ENCRYPTION_KEY`:
+
+   ```
+   docker run --rm node:20-alpine node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
 3. Start n8n:
 
-```
-docker compose up -d
-```
+   ```
+   docker compose up -d
+   ```
 
 4. Open http://localhost:5678 and create the owner account.
-5. In n8n, add the Telegram and OpenAI credentials (they are not stored in this repo).
-6. Import a workflow from the workflows/ folder.
+5. In n8n, add your credentials: Telegram, OpenAI, GitHub and a Google service account. They are saved inside n8n and are not stored in this repository.
+6. Import a workflow from the `workflows/` folder. Replace `YOUR_CHAT_ID` and `YOUR_SHEET_ID` in the imported nodes, then run it manually once.
+
+To run it on a server, see [deploy/README.md](deploy/README.md).
 
 ## Security
-- .env, API keys, bot tokens and the encryption key are never committed.
-- n8n data lives in a Docker volume, not in this repo.
-- Exported workflows are checked for secrets before committing.
 
-## Structure
-- docker-compose.yml : n8n service
-- .env.example : required variables (names only)
-- workflows/ : exported n8n workflows
-- services/ : optional Python scoring service (Advanced stage)
+- `.env`, API keys, bot tokens and the encryption key are never committed.
+- n8n data lives in a Docker volume, not in this repository.
+- Exported workflows keep credentials by name only. Chat IDs and sheet IDs are replaced with placeholders.
+- `scripts/sanitize_workflows.py` cleans an export and can check a folder for secrets:
+
+  ```
+  python scripts/sanitize_workflows.py --check workflows
+  ```
+
+  The same check runs on every push (GitHub Actions) and, if you enable it once with `git config core.hooksPath .githooks`, before every commit.
+
+## Roadmap
+
+- Accuracy self-check for the scores
+- An optional Python scoring service (needs hosting and feedback data)
+
+## Project structure
+
+```
+workflows/    Exported n8n workflows (sanitized)
+scripts/      sanitize_workflows.py, the secret and id cleaner
+deploy/       Compose file and notes for running on a server
+.githooks/    pre-commit check
+docker-compose.yml    n8n for local use
+.env.example          Names of the settings you need (no values)
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
