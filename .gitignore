@@ -15,7 +15,3 @@ credentials*.json
 node_modules/
 __pycache__/
 *.pyc
-
-Claude.md
-
-_incoming/
