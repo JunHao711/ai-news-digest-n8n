@@ -17,6 +17,7 @@ AI and IT news changes fast. Checking many sites by hand is slow, and I miss imp
 - **Deeper explanation for the top items.** The best items are fetched and explained by a second agent.
 - **One grouped digest on Telegram**, sent every day.
 - **History log in Google Sheets**, used to avoid repeating items.
+- **Ask for a summary.** Paste a link to the bot and it reads the page and answers with a short Chinese summary.
 - **Weekly report with content ideas**, checked by a "judge" agent.
 - **Security news workflow** (The Hacker News, SecurityWeek, CVE feed) and an **error alert** workflow.
 
@@ -29,6 +30,7 @@ AI and IT news changes fast. Checking many sites by hand is slow, and I miss imp
 | `techpulse-advanced_v1.json` | A work-in-progress version of the daily digest |
 | `techpulse-weekly.json` | Weekly report built from the history log, with content ideas and a judge agent |
 | `techpulse-security.json` | Collects and explains security news (called by the daily digest) |
+| `techpulse-ask.json` | Reads one web page and returns a summary (called by `ask-bot/`) |
 | `techpulse-error-alert.json` | Sends a Telegram message when another workflow fails |
 
 ## How it works
@@ -74,11 +76,22 @@ You need Docker Desktop.
 5. In n8n, add your credentials: Telegram, OpenAI, GitHub and a Google service account. They are saved inside n8n and are not stored in this repository.
 6. Import a workflow from the `workflows/` folder. Replace `YOUR_CHAT_ID` and `YOUR_SHEET_ID` in the imported nodes, then run it manually once.
 
+### Optional: summary of a link
+
+1. Fill in `TELEGRAM_BOT_TOKEN`, `ALLOWED_USER_ID` and `ASK_SECRET` in `.env`.
+2. In n8n, create a **Header Auth** credential: name `X-Ask-Secret`, value = your `ASK_SECRET`.
+3. Import `workflows/techpulse-ask.json`, select that credential in the Webhook node and your OpenAI credential in the model node, then publish the workflow.
+4. Start the bot: `docker compose --profile ask up -d --build`
+
+Run the bot in one place only (your PC or the server): two programs cannot receive messages with the same token.
+
 To run it on a server, see [deploy/README.md](deploy/README.md).
 
 ## Security
 
 - `.env`, API keys, bot tokens and the encryption key are never committed.
+- The ask-bot answers only your own Telegram user id, and n8n refuses requests without the shared secret.
+- n8n may not call private network addresses (`N8N_SSRF_PROTECTION_ENABLED`), because links come from strangers.
 - n8n data lives in a Docker volume, not in this repository.
 - Exported workflows keep credentials by name only. Chat IDs and sheet IDs are replaced with placeholders.
 - `scripts/sanitize_workflows.py` cleans an export and can check a folder for secrets:
@@ -98,6 +111,7 @@ To run it on a server, see [deploy/README.md](deploy/README.md).
 
 ```
 workflows/    Exported n8n workflows (sanitized)
+ask-bot/      Small Telegram bot: receives a link, sends back the summary
 scripts/      sanitize_workflows.py, the secret and id cleaner
 deploy/       Compose file and notes for running on a server
 .githooks/    pre-commit check

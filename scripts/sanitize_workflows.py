@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 KEEP = ("name", "nodes", "connections", "settings")
+WEBHOOK = "n8n-nodes-base.webhook"
 SHEET_URL = re.compile(r"(/spreadsheets/d/)[^/\s\"'?#]+")
 BAD_PATTERNS = {
     "openai-key": re.compile(r"sk-[A-Za-z0-9]{20,}"),
@@ -73,6 +74,9 @@ def clean_node(node):
         sheet += extra
         node["parameters"] = p
     node.pop("webhookId", None)  # part of the live webhook URL
+    if t == WEBHOOK:
+        # n8n adds the workflow id to the URL when this is missing; the path is already public in the parameters
+        node["webhookId"] = p.get("path", "")
     for k, c in (node.get("credentials") or {}).items():
         node["credentials"][k] = {"name": c["name"]} if isinstance(c, dict) and "name" in c else {}
     return chat, sheet, literal
@@ -116,7 +120,8 @@ def check(file, literal_chat):
     if wf.get("active"):
         fails.append(f"{file.name}: active is true")
     for node in wf.get("nodes", []):
-        if "webhookId" in node:
+        path = (node.get("parameters") or {}).get("path", "")
+        if "webhookId" in node and not (node.get("type") == WEBHOOK and node["webhookId"] == path):
             fails.append(f"{file.name}: node '{node.get('name')}' has webhookId")
     for node in wf.get("nodes", []):
         nn = node.get("name")

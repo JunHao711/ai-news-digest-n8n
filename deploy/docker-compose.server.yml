@@ -14,6 +14,8 @@ services:
       - N8N_RUNNERS_ENABLED=true
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - NODE_OPTIONS=--dns-result-order=ipv4first
+      # Nodes may not call private addresses, also not through a redirect or DNS (links come from strangers)
+      - N8N_SSRF_PROTECTION_ENABLED=true
       # Keep execution history small so the disk does not fill up
       - EXECUTIONS_DATA_PRUNE=true
       - EXECUTIONS_DATA_MAX_AGE=168
@@ -34,6 +36,25 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+
+  # Receives links on Telegram (long polling, no port) and asks the techpulse-ask workflow for a summary
+  ask-bot:
+    build: ../ask-bot
+    container_name: ai-techpulse-ask-bot
+    restart: unless-stopped
+    mem_limit: 128m
+    depends_on:
+      - n8n
+    environment:
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:?TELEGRAM_BOT_TOKEN is required - set it in .env}
+      - ALLOWED_USER_ID=${ALLOWED_USER_ID:?ALLOWED_USER_ID is required - set it in .env}
+      - ASK_SECRET=${ASK_SECRET:?ASK_SECRET is required - set it in .env}
+      - ASK_URL=http://n8n:5678/webhook/techpulse-ask
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   n8n_data:
